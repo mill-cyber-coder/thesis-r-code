@@ -411,7 +411,7 @@ coeftest(m1, vcov. = vcovHC(m1, type = "HC3"))
 m1_std <- lm(scale(trust_idx) ~ scale(affect_idx) + scale(availability_idx), data = attari_pro)
 summary(m1_std)  # coefficients are ~ standardized betas
 
-## (Optional) Pretty plot to eyeball the relationships
+## Pretty plot to eyeball the relationships
 attari_pro %>%
   tidyr::pivot_longer(c(affect_idx, availability_idx), names_to = "predictor", values_to = "x") %>%
   ggplot2::ggplot(aes(x = x, y = trust_idx)) +
@@ -422,6 +422,35 @@ attari_pro %>%
                 y = "Trust index (1–5)",
                 title = "Heuristics vs. Trust") +
   ggplot2::theme_minimal()
+
+## Plot again, with suggested improvements 
+
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+attari_pro %>%
+  pivot_longer(
+    c(affect_idx, availability_idx),
+    names_to = "predictor",
+    values_to = "x"
+  ) %>%
+  mutate(
+    predictor = recode(predictor,
+                       "affect_idx" = "Affect",
+                       "availability_idx" = "Availability")
+  ) %>%
+  ggplot(aes(x = x, y = trust_idx)) +
+  geom_jitter(width = 0.1, height = 0.05, alpha = .25) +   # jitter instead of points
+  geom_smooth(method = "lm", se = TRUE) +
+  facet_wrap(~ predictor, scales = "free_x") +
+  labs(
+    x = "Heuristic index (1–5, higher = more pro-AI)",
+    y = "Trust index (1–5)",
+    title = "Heuristics and Trust"
+  ) +
+  theme_minimal()
+
 
 
 
@@ -464,6 +493,30 @@ attari_pro |>
             leg_z   = as.numeric(scale(leg_idx))) |>
   ggplot(aes(trust_z, leg_z)) +
   geom_point(alpha = 0.35, size = 1.3) +
+  geom_smooth(method = "lm", se = TRUE, linewidth = 0.9) +
+  labs(
+    x = "Trust, z score",
+    y = "Legitimacy, z score",
+    title = "Association between trust and legitimacy",
+    subtitle = glue("")
+  ) +
+  theme_minimal()
+
+#Better plot based on feedback
+
+library(ggplot2)
+library(glue)
+
+b  <- coef(summary(m2_std))["scale(trust_idx)","Estimate"]
+r2 <- summary(m2_std)$r.squared
+
+attari_pro |>
+  transform(
+    trust_z = as.numeric(scale(trust_idx)),
+    leg_z   = as.numeric(scale(leg_idx))
+  ) |>
+  ggplot(aes(trust_z, leg_z)) +
+  geom_jitter(width = 0.06, height = 0.06, alpha = 0.35, size = 1.2) +  # jitter to reduce overlap
   geom_smooth(method = "lm", se = TRUE, linewidth = 0.9) +
   labs(
     x = "Trust, z score",
@@ -586,6 +639,40 @@ semPaths(
   edge.label.cex = 1.2,   # path coefficient size
   
   # slightly larger boxes so labels fit cleanly
+  sizeMan = 10,
+  nCharNodes = 0,
+  
+  color = list(lat = "white", man = "white"),
+  edge.color = "black",
+  residuals = FALSE,
+  intercepts = FALSE,
+  asize = 3.5,
+  esize = 2.7,
+  mar = c(5,5,5,5)
+)
+
+#Again with improvements
+
+semPaths(
+  fit,
+  what = "std",
+  whatLabels = "std",
+  layout = "tree",
+  style = "ram",
+  rotation = 2,
+  
+  # reader friendly node labels
+  nodeLabels = c("Affect", "Availability", "Trust", "Legitimacy"),
+  
+  # lets make ALL node text the same size (no per-node scaling)
+  label.scale = FALSE,    # <- key fix
+  label.cex   = 1.2,      # one fixed font size for every node
+  
+  # size of boxes
+  node.width  = 1.8,
+  node.height = 1.0,
+  
+  edge.label.cex = 1.2,
   sizeMan = 10,
   nCharNodes = 0,
   
